@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>三（12）班抽奖</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7ed957">
+<link rel="icon" type="image/svg+xml" href="icon-192.svg">
+<link rel="apple-touch-icon" href="icon-192.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="班级抽奖">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Comic Sans MS", "华文圆体", "微软雅黑", "PingFang SC", sans-serif;
+    background: linear-gradient(135deg, #d4f5d4 0%, #eaffea 40%, #c8f0d8 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+    color: #6b3a6b;
+    position: relative;
+  }
+  /* 飘动的小爱心和星星背景 */
+  .floating {
+    position: fixed;
+    top: -40px;
+    font-size: 22px;
+    opacity: 0.55;
+    animation: floatDown linear infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+  @keyframes floatDown {
+    0%   { transform: translateY(-40px) rotate(0deg); }
+    100% { transform: translateY(110vh) rotate(360deg); }
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 28px 22px 60px;
+  }
+
+  /* 顶部标题 */
+  header {
+    text-align: center;
+    margin-bottom: 18px;
+  }
+  header h1 {
+    font-size: 42px;
+    color: #ff5fa2;
+    text-shadow: 2px 2px 0 #fff, 4px 4px 0 rgba(255,95,162,0.25);
+    letter-spacing: 2px;
+  }
+  header p {
+    margin-top: 6px;
+    font-size: 16px;
+    color: #a06aa0;
+  }
+
+  /* 统计条 */
+  .stats {
+    display: flex;
+    justify-content: center;
+    gap: 18px;
+    margin: 18px 0 22px;
+    flex-wrap: wrap;
+  }
+  .stat-pill {
+    background: white;
+    border: 3px dashed #ffb3d1;
+    color: #d4408a;
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: bold;
+    box-shadow: 0 4px 0 #ffd6ec;
+  }
+  .stat-pill button {
+    background: none;
+    border: none;
+    color: #c06ba0;
+    cursor: pointer;
+    font-size: 13px;
+    margin-left: 6px;
+    text-decoration: underline;
+  }
+
+  /* 按钮区 */
+  .buttons {
+    display: flex;
+    justify-content: center;
+    gap: 28px;
+    margin: 24px 0 30px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    cursor: pointer;
+    border: none;
+    padding: 22px 44px;
+    font-size: 26px;
+    font-weight: bold;
+    border-radius: 28px;
+    color: white;
+    font-family: inherit;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    position: relative;
+    letter-spacing: 2px;
+  }
+  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn-one {
+    background: linear-gradient(180deg, #ffa8c5 0%, #ff5fa2 100%);
+    box-shadow: 0 6px 0 #d83f80, 0 10px 20px rgba(255,95,162,0.4);
+  }
+  .btn-ten {
+    background: linear-gradient(180deg, #c4a6ff 0%, #8e5cff 100%);
+    box-shadow: 0 6px 0 #6939d6, 0 10px 20px rgba(142,92,255,0.4);
+  }
+  .btn:not(:disabled):hover { transform: translateY(-2px); }
+  .btn:not(:disabled):active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #d83f80, 0 4px 10px rgba(0,0,0,0.2);
+  }
+  .btn-ten:not(:disabled):active {
+    box-shadow: 0 2px 0 #6939d6, 0 4px 10px rgba(0,0,0,0.2);
+  }
+  .btn-emoji { font-size: 30px; margin-right: 8px; vertical-align: middle; }
+
+  /* 奖品列表小图鉴 */
+  .legend {
+    background: rgba(255,255,255,0.65);
+    border-radius: 20px;
+    padding: 14px 18px;
+    margin: 0 auto 24px;
+    max-width: 920px;
+    text-align: center;
+    border: 2px solid #ffd6ec;
+  }
+  .legend h3 {
+    color: #c0408a;
+    font-size: 16px;
+    margin-bottom: 8px;
+  }
+  .legend-items {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .legend-chip {
+    background: white;
+    border-radius: 14px;
+    padding: 5px 12px;
+    font-size: 13px;
+    border: 2px solid #f0c0e0;
+    color: #6b3a6b;
+  }
+
+  /* 抽奖结果展示 */
+  .results {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 16px;
+    margin-top: 10px;
+  }
+  .card {
+    aspect-ratio: 3 / 4;
+    border-radius: 18px;
+    position: relative;
+    background: white;
+    overflow: hidden;
+    border: 3px solid;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    text-align: center;
+    box-shadow: 0 6px 14px rgba(180, 120, 180, 0.2);
+    opacity: 0;
+    transform: scale(0.5) rotateY(180deg);
+    animation: cardPop 0.55s cubic-bezier(.34,1.56,.64,1) forwards;
+  }
+  @keyframes cardPop {
+    0%   { opacity: 0; transform: scale(0.4) rotateY(180deg); }
+    60%  { opacity: 1; transform: scale(1.08) rotateY(0deg); }
+    100% { opacity: 1; transform: scale(1) rotateY(0deg); }
+  }
+  .card .emoji {
+    font-size: 48px;
+    margin-bottom: 6px;
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,0.1));
+  }
+  .card .name {
+    font-size: 17px;
+    font-weight: bold;
+  }
+  .card .rarity {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    font-size: 11px;
+    background: rgba(255,255,255,0.85);
+    padding: 2px 6px;
+    border-radius: 8px;
+    font-weight: bold;
+  }
+
+  /* 稀有度发光 */
+  .card.rare-r::before, .card.rare-sr::before, .card.rare-ssr::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, rgba(255,255,255,0.7), transparent 70%);
+    animation: shine 2s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .card.rare-ssr {
+    animation: cardPop 0.55s cubic-bezier(.34,1.56,.64,1) forwards, ssrGlow 1.6s ease-in-out infinite alternate;
+  }
+  @keyframes shine {
+    0%, 100% { opacity: 0.3; }
+    50%      { opacity: 0.8; }
+  }
+  @keyframes ssrGlow {
+    from { box-shadow: 0 0 8px #ffd700, 0 0 16px #ffb347; }
+    to   { box-shadow: 0 0 24px #ffd700, 0 0 48px #ff80b3; }
+  }
+
+  /* 大图弹窗（单抽时） */
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(120, 60, 120, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    backdrop-filter: blur(4px);
+  }
+  .modal.show { display: flex; }
+  .modal-card {
+    width: 260px;
+    height: 360px;
+    border-radius: 28px;
+    background: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 5px solid;
+    padding: 18px;
+    text-align: center;
+    animation: modalPop 0.6s cubic-bezier(.34,1.56,.64,1);
+  }
+  .modal-card .emoji { font-size: 110px; margin-bottom: 10px; }
+  .modal-card .name { font-size: 30px; font-weight: bold; margin-bottom: 4px; }
+  .modal-card .rarity-big {
+    font-size: 16px;
+    background: gold;
+    color: #6b3a00;
+    padding: 4px 14px;
+    border-radius: 20px;
+    margin-top: 8px;
+    font-weight: bold;
+  }
+  .modal-tip {
+    position: absolute;
+    bottom: 14%;
+    color: white;
+    font-size: 14px;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.5);
+    animation: blink 1.2s ease-in-out infinite;
+  }
+  @keyframes modalPop {
+    0%   { transform: scale(0.2) rotate(-15deg); opacity: 0; }
+    70%  { transform: scale(1.1) rotate(5deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+  @keyframes blink { 50% { opacity: 0.4; } }
+
+  /* 抽奖中遮罩 */
+  .rolling {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle, rgba(255,255,255,0.3), rgba(180,120,200,0.6));
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 90;
+    font-size: 80px;
+  }
+  .rolling.show { display: flex; }
+  .rolling .roll-emoji {
+    animation: rollSpin 0.4s linear infinite;
+    filter: drop-shadow(0 4px 12px rgba(255,80,160,0.7));
+  }
+  @keyframes rollSpin {
+    from { transform: rotate(0deg) scale(1); }
+    50%  { transform: rotate(180deg) scale(1.2); }
+    to   { transform: rotate(360deg) scale(1); }
+  }
+
+  /* 闪光彩纸 */
+  .confetti {
+    position: fixed;
+    top: -20px;
+    width: 10px;
+    height: 14px;
+    z-index: 80;
+    animation: confettiFall 2.2s linear forwards;
+    pointer-events: none;
+  }
+  @keyframes confettiFall {
+    to { transform: translateY(110vh) rotate(720deg); opacity: 0.3; }
+  }
+
+  footer {
+    text-align: center;
+    color: #b078b0;
+    font-size: 13px;
+    margin-top: 30px;
+  }
+</style>
+</head>
+<body>
+
+<!-- 飘落的小装饰 -->
+<div id="floatingLayer"></div>
+
+<div class="wrap">
+  <header>
+    <h1>🎀三（12）班抽奖🎀</h1>
+  </header>
+
+  <div class="buttons">
+    <button class="btn btn-one" id="btnOne" onclick="draw(1)">
+      <span class="btn-emoji">🎁</span>抽 1 次
+    </button>
+    <button class="btn btn-ten" id="btnTen" onclick="draw(10)">
+      <span class="btn-emoji">🎉</span>抽 10 次
+    </button>
+  </div>
+
+  <div class="legend">
+    <h3>🌈 奖品图鉴 🌈</h3>
+    <div class="legend-items" id="legendItems"></div>
+  </div>
+
+  <div class="results" id="results"></div>
+
+  <footer>💖 祝小朋友们天天开心，学习进步！ 💖</footer>
+</div>
+
+<!-- 抽奖中动画 -->
+<div class="rolling" id="rolling">
+  <span class="roll-emoji">🎲</span>
+</div>
+
+<!-- 单抽大图弹窗 -->
+<div class="modal" id="modal" onclick="closeModal()">
+  <div class="modal-card" id="modalCard" onclick="event.stopPropagation()">
+    <div class="emoji" id="modalEmoji">🎁</div>
+    <div class="name" id="modalName">奖品</div>
+    <div class="rarity-big" id="modalRarity">★</div>
+  </div>
+  <div class="modal-tip">点击空白处关闭</div>
+</div>
+
+<script>
+  // === 奖品配置 ===
+  // 概率合计 = 100，没有空奖品
+  const PRIZES = [
+    { name: "心愿卡",     emoji: "🌟", weight: 1, color: "#ff66a3", rarity: "SSR", rarityClass: "rare-ssr" },
+    { name: "免罚卡",     emoji: "🛡️", weight: 1, color: "#ffb84d", rarity: "SR",  rarityClass: "rare-sr"  },
+    { name: "免作业卡",   emoji: "📚", weight: 1, color: "#7ed957", rarity: "SR",  rarityClass: "rare-sr"  },
+    { name: "换座位卡",   emoji: "🪑", weight: 1, color: "#ff9966", rarity: "SR",  rarityClass: "rare-sr"  },
+    { name: "礼物卡",     emoji: "🎁", weight: 1, color: "#ff8aaf", rarity: "R",   rarityClass: "rare-r"   },
+    { name: "电影碎片",   emoji: "🎬", weight: 1, color: "#9b7fff", rarity: "N",   rarityClass: ""         },
+    { name: "户外碎片",   emoji: "🌳", weight: 1, color: "#5ec7d6", rarity: "N",   rarityClass: ""         },
+    { name: "文具卡",     emoji: "✏️", weight: 1, color: "#ffd86b", rarity: "N",   rarityClass: ""         }
+  ];
+
+  // === 加权随机 ===
+  const totalWeight = PRIZES.reduce((s, p) => s + p.weight, 0);
+  function pickOne() {
+    let r = Math.random() * totalWeight;
+    for (const p of PRIZES) {
+      if (r < p.weight) return p;
+      r -= p.weight;
+    }
+    return PRIZES[PRIZES.length - 1];
+  }
+
+  // === 渲染图鉴 ===
+  function renderLegend() {
+    const box = document.getElementById("legendItems");
+    box.innerHTML = PRIZES.map(p =>
+      `<span class="legend-chip" style="border-color:${p.color}">${p.emoji} ${p.name}</span>`
+    ).join("");
+  }
+
+  // === 简单音效（Web Audio）===
+  let audioCtx = null;
+  function beep(freq, dur=0.12, type="sine", vol=0.18) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type;
+      o.frequency.value = freq;
+      g.gain.value = vol;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start();
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      o.stop(audioCtx.currentTime + dur);
+    } catch {}
+  }
+  function playDrawSound(rarity) {
+    if (rarity === "SSR") {
+      [880, 1100, 1320, 1760].forEach((f, i) => setTimeout(() => beep(f, 0.18, "triangle", 0.22), i * 110));
+    } else if (rarity === "SR") {
+      [660, 880, 1100].forEach((f, i) => setTimeout(() => beep(f, 0.14, "triangle", 0.2), i * 100));
+    } else {
+      beep(520, 0.08, "sine", 0.14);
+    }
+  }
+
+  // === 彩纸 ===
+  function spawnConfetti(count = 60) {
+    const colors = ["#ff66a3", "#ffd86b", "#9b7fff", "#7ed957", "#5ec7d6", "#ff8aaf"];
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement("div");
+      el.className = "confetti";
+      el.style.left = Math.random() * 100 + "vw";
+      el.style.background = colors[Math.floor(Math.random() * colors.length)];
+      el.style.animationDelay = (Math.random() * 0.5) + "s";
+      el.style.animationDuration = (1.8 + Math.random() * 1.4) + "s";
+      el.style.transform = `rotate(${Math.random()*360}deg)`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+  }
+
+  // === 渲染卡片 ===
+  function renderCards(prizes) {
+    const box = document.getElementById("results");
+    box.innerHTML = "";
+    prizes.forEach((p, i) => {
+      const card = document.createElement("div");
+      card.className = "card " + p.rarityClass;
+      card.style.borderColor = p.color;
+      card.style.background = `linear-gradient(160deg, #fff 60%, ${p.color}33 100%)`;
+      card.style.animationDelay = (i * 0.08) + "s";
+      card.innerHTML = `
+        <div class="rarity" style="color:${p.color}">${p.rarity}</div>
+        <div class="emoji">${p.emoji}</div>
+        <div class="name" style="color:${p.color}">${p.name}</div>
+      `;
+      box.appendChild(card);
+    });
+  }
+
+  // === 单抽弹窗 ===
+  function showModal(p) {
+    document.getElementById("modalEmoji").textContent = p.emoji;
+    document.getElementById("modalName").textContent  = p.name;
+    document.getElementById("modalName").style.color  = p.color;
+    const r = document.getElementById("modalRarity");
+    r.textContent = "稀有度：" + p.rarity;
+    r.style.background = p.color;
+    r.style.color = "#fff";
+    document.getElementById("modalCard").style.borderColor = p.color;
+    document.getElementById("modalCard").style.background  = `linear-gradient(160deg, #fff 55%, ${p.color}44 100%)`;
+    document.getElementById("modal").classList.add("show");
+  }
+  function closeModal() {
+    document.getElementById("modal").classList.remove("show");
+  }
+
+  // === 主抽奖 ===
+  let drawing = false;
+  function draw(times) {
+    if (drawing) return;
+    drawing = true;
+    document.getElementById("btnOne").disabled = true;
+    document.getElementById("btnTen").disabled = true;
+    document.getElementById("rolling").classList.add("show");
+
+    const results = Array.from({ length: times }, pickOne);
+
+    setTimeout(() => {
+      document.getElementById("rolling").classList.remove("show");
+      renderCards(results);
+
+      // 最高稀有度决定音效
+      const order = { N: 0, R: 1, SR: 2, SSR: 3 };
+      const best = results.reduce((a, b) => order[b.rarity] > order[a.rarity] ? b : a);
+      playDrawSound(best.rarity);
+      if (best.rarity === "SSR") spawnConfetti(120);
+      else if (best.rarity === "SR") spawnConfetti(40);
+
+      if (times === 1) setTimeout(() => showModal(results[0]), 400);
+
+      document.getElementById("btnOne").disabled = false;
+      document.getElementById("btnTen").disabled = false;
+      drawing = false;
+    }, 1100);
+  }
+
+  // === 飘动背景 ===
+  function spawnFloating() {
+    const symbols = ["⭐", "🌈"];
+    const layer = document.getElementById("floatingLayer");
+    for (let i = 0; i < 18; i++) {
+      const el = document.createElement("div");
+      el.className = "floating";
+      el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+      el.style.left = Math.random() * 100 + "vw";
+      el.style.fontSize = (16 + Math.random() * 18) + "px";
+      el.style.animationDuration = (10 + Math.random() * 12) + "s";
+      el.style.animationDelay = (-Math.random() * 12) + "s";
+      layer.appendChild(el);
+    }
+  }
+
+  // 初始化
+  renderLegend();
+  spawnFloating();
+
+  // PWA: 注册 service worker（仅 https 或 localhost 下生效）
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
